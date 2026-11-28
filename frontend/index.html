@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Gestor de tareas para la demostración CI/CD">
+  <title>Gestor de Tareas — Demo CI/CD</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #263449;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --purple: #a78bfa;
+      --danger: #fb7185;
+      --success: #4ade80;
+      --shadow: 0 24px 60px rgb(2 6 23 / 45%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at 15% 5%, rgb(56 189 248 / 13%), transparent 30rem),
+        radial-gradient(circle at 85% 15%, rgb(167 139 250 / 14%), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app-shell {
+      width: min(860px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 64px 0;
+    }
+
+    .hero {
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 28px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--purple));
+      content: "";
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      line-height: 1.08;
+      letter-spacing: -0.045em;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 31px;
+      padding: 6px 11px;
+      border: 1px solid rgb(56 189 248 / 35%);
+      border-radius: 999px;
+      background: rgb(56 189 248 / 10%);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .version-badge::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 12px currentColor;
+      content: "";
+    }
+
+    .version-badge.error {
+      border-color: rgb(251 113 133 / 35%);
+      background: rgb(251 113 133 / 10%);
+      color: var(--danger);
+    }
+
+    .subtitle {
+      max-width: 640px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.7;
+    }
+
+    .card {
+      border: 1px solid rgb(148 163 184 / 15%);
+      border-radius: 20px;
+      background: rgb(30 41 59 / 88%);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .form-card {
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .task-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+    }
+
+    .task-input {
+      width: 100%;
+      min-width: 0;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      background: rgb(15 23 42 / 72%);
+      color: var(--text);
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .task-input::placeholder {
+      color: #64748b;
+    }
+
+    .task-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgb(56 189 248 / 15%);
+    }
+
+    .primary-button {
+      padding: 13px 20px;
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--cyan), var(--purple));
+      color: #0f172a;
+      cursor: pointer;
+      font-weight: 850;
+      transition: transform 160ms ease, filter 160ms ease;
+    }
+
+    .primary-button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .form-message {
+      min-height: 20px;
+      margin: 10px 2px 0;
+      color: var(--danger);
+      font-size: 0.85rem;
+    }
+
+    .tasks-card {
+      overflow: hidden;
+    }
+
+    .tasks-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 22px;
+      border-bottom: 1px solid rgb(148 163 184 / 12%);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+      letter-spacing: 0.01em;
+    }
+
+    .task-count {
+      min-width: 28px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgb(167 139 250 / 14%);
+      color: var(--purple);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .task-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 17px 22px;
+      border-bottom: 1px solid rgb(148 163 184 / 10%);
+      transition: background 160ms ease;
+    }
+
+    .task-item:last-child {
+      border-bottom: 0;
+    }
+
+    .task-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .task-marker {
+      width: 11px;
+      height: 11px;
+      flex: 0 0 auto;
+      border: 2px solid var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 12px rgb(56 189 248 / 30%);
+    }
+
+    .task-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-title {
+      overflow-wrap: anywhere;
+      font-size: 0.96rem;
+      font-weight: 650;
+    }
+
+    .task-date {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .delete-button {
+      padding: 8px 11px;
+      border: 1px solid rgb(251 113 133 / 25%);
+      border-radius: 9px;
+      background: rgb(251 113 133 / 8%);
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 750;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+
+    .delete-button:hover:not(:disabled) {
+      border-color: rgb(251 113 133 / 50%);
+      background: rgb(251 113 133 / 15%);
+    }
+
+    .state-panel {
+      padding: 46px 24px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .state-icon {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      margin: 0 auto 14px;
+      border: 1px solid rgb(56 189 248 / 25%);
+      border-radius: 15px;
+      background: rgb(56 189 248 / 8%);
+      color: var(--cyan);
+      font-size: 1.35rem;
+      place-items: center;
+    }
+
+    .state-title {
+      margin-bottom: 5px;
+      color: var(--text);
+      font-weight: 750;
+    }
+
+    .state-description {
+      margin: 0;
+      font-size: 0.88rem;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 10;
+      max-width: min(360px, calc(100% - 44px));
+      padding: 12px 15px;
+      border: 1px solid rgb(74 222 128 / 30%);
+      border-radius: 11px;
+      background: #14251f;
+      color: #bbf7d0;
+      box-shadow: var(--shadow);
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 620px) {
+      .app-shell {
+        width: min(100% - 22px, 860px);
+        padding: 38px 0;
+      }
+
+      .task-form {
+        grid-template-columns: 1fr;
+      }
+
+      .primary-button {
+        width: 100%;
+      }
+
+      .task-item {
+        align-items: flex-start;
+      }
+
+      .delete-button {
+        flex: 0 0 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="hero">
+      <div class="eyebrow">Pipeline en acción</div>
+      <div class="title-row">
+        <h1>Gestor de Tareas — Demo CI/CD</h1>
+        <span id="version-badge" class="version-badge" role="status" aria-live="polite">v1.0.0 · conectando</span>
+      </div>
+      <p class="subtitle">Una aplicación sencilla para demostrar el flujo completo de integración y despliegue continuo.</p>
+    </header>
+
+    <section class="card form-card" aria-labelledby="new-task-title">
+      <h2 id="new-task-title" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Crear una tarea</h2>
+      <form id="task-form" class="task-form" novalidate>
+        <input
+          id="task-input"
+          class="task-input"
+          name="title"
+          type="text"
+          maxlength="200"
+          autocomplete="off"
+          placeholder="¿Qué tarea querés agregar?"
+          aria-describedby="form-message"
+          required
+        >
+        <button id="submit-button" class="primary-button" type="submit">Agregar tarea</button>
+      </form>
+      <p id="form-message" class="form-message" role="alert"></p>
+    </section>
+
+    <section class="card tasks-card" aria-labelledby="tasks-title">
+      <div class="tasks-header">
+        <h2 id="tasks-title">Tareas recientes</h2>
+        <span id="task-count" class="task-count" aria-label="Cantidad de tareas">0</span>
+      </div>
+      <div id="tasks-container" aria-live="polite" aria-busy="true">
+        <div class="state-panel">
+          <div class="state-icon" aria-hidden="true">↻</div>
+          <div class="state-title">Cargando tareas</div>
+          <p class="state-description">Consultando la API…</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const API_BASE = "/api";
+    const taskForm = document.getElementById("task-form");
+    const taskInput = document.getElementById("task-input");
+    const submitButton = document.getElementById("submit-button");
+    const formMessage = document.getElementById("form-message");
+    const tasksContainer = document.getElementById("tasks-container");
+    const taskCount = document.getElementById("task-count");
+    const versionBadge = document.getElementById("version-badge");
+    const toast = document.getElementById("toast");
+    let toastTimer;
+
+    async function request(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers: {
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          ...options.headers
+        }
+      });
+
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch (_) {
+        // An empty or non-JSON error response is handled with the status below.
+      }
+
+      if (!response.ok) {
+        const message = payload && (payload.error || payload.message);
+        throw new Error(message || `La solicitud falló (${response.status}).`);
+      }
+
+      return payload;
+    }
+
+    function showState(title, description, icon = "✓") {
+      tasksContainer.replaceChildren();
+
+      const panel = document.createElement("div");
+      panel.className = "state-panel";
+
+      const stateIcon = document.createElement("div");
+      stateIcon.className = "state-icon";
+      stateIcon.setAttribute("aria-hidden", "true");
+      stateIcon.textContent = icon;
+
+      const stateTitle = document.createElement("div");
+      stateTitle.className = "state-title";
+      stateTitle.textContent = title;
+
+      const stateDescription = document.createElement("p");
+      stateDescription.className = "state-description";
+      stateDescription.textContent = description;
+
+      panel.append(stateIcon, stateTitle, stateDescription);
+      tasksContainer.append(panel);
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "Fecha no disponible";
+
+      return new Intl.DateTimeFormat("es-BO", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date);
+    }
+
+    function createTaskElement(task) {
+      const item = document.createElement("li");
+      item.className = "task-item";
+
+      const marker = document.createElement("span");
+      marker.className = "task-marker";
+      marker.setAttribute("aria-hidden", "true");
+
+      const content = document.createElement("div");
+      content.className = "task-content";
+
+      const title = document.createElement("div");
+      title.className = "task-title";
+      title.textContent = String(task.title ?? "");
+
+      const date = document.createElement("div");
+      date.className = "task-date";
+      date.textContent = `Creada ${formatDate(task.created_at)}`;
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "delete-button";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Eliminar";
+      deleteButton.setAttribute("aria-label", `Eliminar tarea: ${String(task.title ?? "")}`);
+      deleteButton.addEventListener("click", () => deleteTask(task.id, deleteButton));
+
+      content.append(title, date);
+      item.append(marker, content, deleteButton);
+      return item;
+    }
+
+    function renderTasks(tasks) {
+      const safeTasks = Array.isArray(tasks) ? tasks : [];
+      taskCount.textContent = String(safeTasks.length);
+      tasksContainer.setAttribute("aria-busy", "false");
+
+      if (safeTasks.length === 0) {
+        showState("Todo al día", "Todavía no hay tareas. Agregá la primera para comenzar.", "✓");
+        return;
+      }
+
+      const list = document.createElement("ul");
+      list.className = "task-list";
+      safeTasks.forEach((task) => list.append(createTaskElement(task)));
+      tasksContainer.replaceChildren(list);
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("visible");
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
+    }
+
+    async function loadHealth() {
+      try {
+        const health = await request("/health");
+        const version = health && health.version ? health.version : "1.0.0";
+        const isHealthy = health && health.status === "ok";
+        versionBadge.textContent = `v${version} · ${isHealthy ? "API activa" : "estado desconocido"}`;
+        versionBadge.classList.toggle("error", !isHealthy);
+      } catch (_) {
+        versionBadge.textContent = "v1.0.0 · API sin conexión";
+        versionBadge.classList.add("error");
+      }
+    }
+
+    async function loadTasks() {
+      tasksContainer.setAttribute("aria-busy", "true");
+      try {
+        const tasks = await request("/tasks");
+        renderTasks(tasks);
+      } catch (error) {
+        taskCount.textContent = "—";
+        tasksContainer.setAttribute("aria-busy", "false");
+        showState("No pudimos cargar las tareas", error.message, "!");
+      }
+    }
+
+    async function deleteTask(id, button) {
+      button.disabled = true;
+      button.textContent = "Eliminando…";
+
+      try {
+        await request(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
+        showToast("Tarea eliminada correctamente.");
+        await loadTasks();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Eliminar";
+        formMessage.textContent = `No se pudo eliminar: ${error.message}`;
+      }
+    }
+
+    taskForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      formMessage.textContent = "";
+      const title = taskInput.value.trim();
+
+      if (!title) {
+        formMessage.textContent = "Escribí un título antes de agregar la tarea.";
+        taskInput.focus();
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Agregando…";
+
+      try {
+        await request("/tasks", {
+          method: "POST",
+          body: JSON.stringify({ title })
+        });
+        taskInput.value = "";
+        showToast("Tarea creada correctamente.");
+        await loadTasks();
+        taskInput.focus();
+      } catch (error) {
+        formMessage.textContent = `No se pudo crear la tarea: ${error.message}`;
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Agregar tarea";
+      }
+    });
+
+    Promise.allSettled([loadHealth(), loadTasks()]);
+  </script>
+</body>
+</html>
